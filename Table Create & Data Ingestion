@@ -1,0 +1,135 @@
+
+-- Creating ‘Sales’ Schema: 
+CREATE SCHEMA IF NOT EXISTS SALES; 	--If ‘Sales’ schema is not existed, then it will create sales schema.
+
+-----------------------------------------------------------------------------------------------------------
+-- Exploring tables and columns inside server/storage: 
+SELECT * FROM PG_CATALOG.PG_TABLES;
+SELECT * FROM INFORMATION_SCHEMA.TABLES;
+SELECT * FROM INFORMATION_SCHEMA.COLUMNS;
+
+-----------------------------------------------------------------------------------------------------------
+
+-- Creating employees, orders, customers and products table inside sales schema. 
+CREATE TABLE IF NOT EXISTS SALES.EMPLOYEES (
+		EMP_ID INT PRIMARY KEY,
+		FIRST_NAME VARCHAR NOT NULL,
+	 	LAST_NAME VARCHAR,
+		DEPARTMENT VARCHAR,
+		BIRTHDATE DATE,
+	 	GENDER CHAR(10),
+	 	SALARY INT,
+	 	MANAGER_ID INT
+);
+
+-- Select everything from ‘employees’ table (If empty then only column name will be shown) 
+SELECT * FROM SALES.EMPLOYEES 			
+
+-----------------------------------------------------------------------------------------------------------
+-- Renaming column: 
+ALTER TABLE SALES.EMPLOYEES
+RENAME COLUMN ID TO EMP_ID;  
+
+--Initially primary column name was id, now it is renamed to emp_id. 
+-----------------------------------------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS SALES.ORDERS (
+	 	ORDER_ID INT PRIMARY KEY,
+	 	PRODUCT_ID INT,
+	 	CUSTOMER_ID INT,
+	 	SALES_PERSON_ID INT,
+	 	ORDER_DATE DATE,
+	 	SHIP_DATE DATE,
+	 	ORDER_STATUS VARCHAR,
+	 	SHIP_ADDRESS VARCHAR,
+  	BILL_ADDRESS VARCHAR,
+	 	QUANTITY REAL,
+		UNIT_PRICE REAL,
+  	CREATION_TIME DATE
+ 	);
+
+SELECT * FROM SALES.ORDERS;
+
+CREATE TABLE IF NOT EXISTS SALES.CUSTOMERS (
+  	CUST_ID INT PRIMARY KEY,
+	  FIRST_NAME VARCHAR NOT NULL,
+	 	LAST_NAME VARCHAR,
+		COUNTRY VARCHAR,
+		SCORE INT
+ 	);
+
+SELECT * FROM SALES.CUSTOMERS;
+
+CREATE TABLE IF NOT EXISTS SALES.PRODUCTS (
+	 	PROD_ID INTEGER PRIMARY KEY,
+	 	PRODUCT VARCHAR,
+	 	CATEGORY VARCHAR,
+	 	PRICE REAL
+ 	);
+
+SELECT * FROM SALES.CUSTOMERS;
+-----------------------------------------------------------------------------------------------------------
+
+--=========================================================================================================
+Data Ingestion to Tables:
+--=========================================================================================================
+--There are 3 main ways of data ingestion into a table. 
+
+Direct method: 
+
+INSERT INTO sales.employees(emp_id, first_name, last_name, department, birthdate, gender, salary, managerid)
+VALUES 
+  (1, 'Frank', 'Lee  ', 'Marketing', '1998-12-05', 'M', 800000, NULL ) , 
+  (2, 'Kevin', 'Brown', 'Marketing', '1972-04-12', 'M', 650000, 1), 
+  (3, ' Mary ', '', 'Sales', '1986-01-05', 'F', 600000, 2), 
+  (4, 'Michael', 'Ray', 'Sales', '1977-10-12', 'M', 50000, 2), 
+  (5, 'Carol', 'Baker', 'Sales', '1996-06-23', 'M', 55000, 3)
+
+
+-----------------------------------------------------------------------------------------------------------
+• Inserting Data from CSV files:
+-----------------------------------------------------------------------------------------------------------
+
+COPY sales.orders      --Copy then table name where you want to ingest the data. 
+FROM 'E:\sales_orders_data.csv'    
+DELIMITER ','          --For CSV file, delimiter is comma. 
+CSV HEADER;
+
+---
+
+COPY sales.customers
+FROM 'E:\sales_customers_data.csv'
+DELIMITER ','
+CSV HEADER; 
+
+--
+
+COPY sales.products 
+FROM 'E:\sales_products_data.csv'
+DELIMITER ','
+CSV HEADER; 
+
+-----------------------------------------------------------------------------------------------------------
+
+-- A safe of data ingestion from CSV files: 
+
+-- Step 1: Create a temporary table with the same structure
+CREATE TEMP TABLE temp_customers AS 
+SELECT * FROM sales.customers WITH NO DATA;
+
+-- Step 2: Copy the CSV data into the temporary table
+COPY temp_customers
+FROM 'E:\sales_customers_data.csv'
+DELIMITER ','
+CSV HEADER;
+
+-- Step 3: Insert into the main table ONLY if it is completely empty
+INSERT INTO sales.customers
+SELECT * FROM temp_customers
+WHERE NOT EXISTS (SELECT 1 FROM sales.customers LIMIT 1);
+
+-- Step 4: Clean up the temp table
+DROP TABLE temp_customers;
+
+
+
