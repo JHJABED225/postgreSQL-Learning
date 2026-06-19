@@ -114,8 +114,8 @@ CSV HEADER;
 -- A safe of data ingestion from CSV files: 
 
 -- Step 1: Create a temporary table with the same structure
-CREATE TEMP TABLE temp_customers AS 
-SELECT * FROM sales.customers WITH NO DATA;
+CREATE TEMP TABLE temp_customers AS 					--Notice here exists little bit differences. (same system for creating view/table also)
+SELECT * FROM sales.customers WITH NO DATA;	
 
 -- Step 2: Copy the CSV data into the temporary table
 COPY temp_customers
